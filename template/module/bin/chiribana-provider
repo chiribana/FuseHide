@@ -8,6 +8,19 @@ emit_error() {
   printf '{"apiVersion":%s,"ok":false,"error":{"code":"%s","message":"%s"}}\n' "$API_VERSION" "$1" "$2"
 }
 
+sync_applied_snapshot() {
+  src=/data/user_de/0/com.android.providers.media.module/shared_prefs/hide_config_snapshot.xml
+  dst=/data/user_de/0/io.github.xiaotong6666.fusehide/shared_prefs/hide_config_snapshot.xml
+  [ -f "$src" ] || return 0
+  mkdir -p /data/user_de/0/io.github.xiaotong6666.fusehide/shared_prefs
+  cp -f "$src" "$dst" || return 1
+  uid=$(stat -c %u /data/user/0/io.github.xiaotong6666.fusehide 2>/dev/null)
+  gid=$(stat -c %g /data/user/0/io.github.xiaotong6666.fusehide 2>/dev/null)
+  [ -n "$uid" ] && [ -n "$gid" ] && chown "$uid:$gid" "$dst" 2>/dev/null
+  chmod 600 "$dst" 2>/dev/null
+  am force-stop io.github.xiaotong6666.fusehide >/dev/null 2>&1
+}
+
 call_bridge() {
   method=$1
   arg=${2:-}
@@ -38,6 +51,7 @@ case "$1:$2" in
     emit_file "$APP_FILES/chiribana-saved.json"
     ;;
   settings:applied)
+    sync_applied_snapshot
     call_bridge chiribana_export
     emit_file "$APP_FILES/chiribana-applied.json"
     ;;
@@ -73,6 +87,7 @@ case "$1:$2" in
     emit_file "$APP_FILES/chiribana-apps.json"
     ;;
   runtime:status)
+    sync_applied_snapshot
     call_bridge chiribana_runtime
     emit_file "$APP_FILES/chiribana-runtime.json"
     ;;
