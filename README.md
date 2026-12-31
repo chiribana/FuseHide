@@ -1,14 +1,14 @@
-# FuseHide 1.255
+# FuseHide 1.256
 
-- **Version:** `1.255`
-- **VersionCode:** `255`
-- **Commit:** [`04af566`](https://github.com/chiribana/FuseHide/commit/04af566a88a86b42f9f78d9a659bf15dc66d8173)
-- **Build time:** `5m 21s`
-- **SHA256:** `2a77f126439e664d4fd8d49d3456f27b0fa5e92534ff938bfdc05f4f29957402`
+- **Version:** `1.256`
+- **VersionCode:** `256`
+- **Commit:** [`186c900`](https://github.com/chiribana/FuseHide/commit/186c9001ab543d28d5e6db21f94ea867ce8f373f)
+- **Build time:** `7m 37s`
+- **SHA256:** `37689dea06d13bc06916e652ee651be5a3f5a399274d95818de1ca179e2ac661`
 
 ## Message
 
 ```text
-Read FuseHide applied snapshot from MediaProvider storage
+Point module update feed to fork
 
 ```
