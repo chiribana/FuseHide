@@ -1,6 +1,6 @@
 {
   "api": 1,
-  "id": "fusehide",
+  "id": "zygisk_fusehide",
   "name": "FuseHide",
   "groups": [
     "chiribana:group.storage"
