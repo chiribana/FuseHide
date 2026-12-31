@@ -1,14 +1,14 @@
-# FuseHide 1.257
+# FuseHide 1.258
 
-- **Version:** `1.257`
-- **VersionCode:** `257`
-- **Commit:** [`eb01f41`](https://github.com/chiribana/FuseHide/commit/eb01f419f009a62adaed80ea243c478a0c250595)
-- **Build time:** `4m 50s`
-- **SHA256:** `f420b0642ee17651bab378ce0bc149b8bae6db47927df0dd53bb0504a928e732`
+- **Version:** `1.258`
+- **VersionCode:** `258`
+- **Commit:** [`7fef412`](https://github.com/chiribana/FuseHide/commit/7fef412f1bee7c922aa10a3fe124e6ec2918244e)
+- **Build time:** `6m 16s`
+- **SHA256:** `931a9ba4f5320944060dd13a4994020912a23dddbaf893e21033e47a9f0991ca`
 
 ## Message
 
 ```text
-Match Chiribana manifest id to module id
+Require Chiribana API during install
 
 ```
