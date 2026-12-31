@@ -1,14 +1,14 @@
-# FuseHide 1.253
+# FuseHide 1.254
 
-- **Version:** `1.253`
-- **VersionCode:** `253`
-- **Commit:** [`0a98b8b`](https://github.com/chiribana/FuseHide/commit/0a98b8b74178aaed82bbd1a76b9d739a250d2fdf)
-- **Build time:** `6m 18s`
-- **SHA256:** `a20c40f83836a0a0aebb677d65be0671c12f4a22840fdcdea818478093654cd5`
+- **Version:** `1.254`
+- **VersionCode:** `254`
+- **Commit:** [`7e7089d`](https://github.com/chiribana/FuseHide/commit/7e7089d2634c9aa92839bec9468f6413b7b3ed9e)
+- **Build time:** `5m 30s`
+- **SHA256:** `8c1361c4fb3c7b61cef7bb6cd51a0e030524e12a5f9b308bbd0f51b3d4a276bc`
 
 ## Message
 
 ```text
-Add Chiribana to FuseHide module authors
+Complete FuseHide Chiribana provider capabilities
 
 ```
