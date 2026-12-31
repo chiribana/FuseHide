@@ -1,14 +1,14 @@
-# FuseHide 1.256
+# FuseHide 1.257
 
-- **Version:** `1.256`
-- **VersionCode:** `256`
-- **Commit:** [`186c900`](https://github.com/chiribana/FuseHide/commit/186c9001ab543d28d5e6db21f94ea867ce8f373f)
-- **Build time:** `7m 37s`
-- **SHA256:** `37689dea06d13bc06916e652ee651be5a3f5a399274d95818de1ca179e2ac661`
+- **Version:** `1.257`
+- **VersionCode:** `257`
+- **Commit:** [`eb01f41`](https://github.com/chiribana/FuseHide/commit/eb01f419f009a62adaed80ea243c478a0c250595)
+- **Build time:** `4m 50s`
+- **SHA256:** `f420b0642ee17651bab378ce0bc149b8bae6db47927df0dd53bb0504a928e732`
 
 ## Message
 
 ```text
-Point module update feed to fork
+Match Chiribana manifest id to module id
 
 ```
