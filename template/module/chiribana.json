@@ -27,9 +27,25 @@
       "entry": "bin/chiribana-provider",
       "methods": ["list", "detail", "set"]
     },
+    "runtime": {
+      "entry": "bin/chiribana-provider",
+      "methods": ["status"]
+    },
+    "probe": {
+      "entry": "bin/chiribana-provider",
+      "methods": ["path"]
+    },
+    "logs": {
+      "entry": "bin/chiribana-provider",
+      "methods": ["read"]
+    },
+    "update": {
+      "entry": "bin/chiribana-provider",
+      "methods": ["check", "preflight"]
+    },
     "backup": {
       "entry": "bin/chiribana-provider",
-      "methods": ["export"]
+      "methods": ["export", "import"]
     }
   }
 }
