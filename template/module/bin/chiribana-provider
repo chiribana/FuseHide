@@ -11,7 +11,11 @@ emit_error() {
 call_bridge() {
   method=$1
   arg=${2:-}
-  content call --uri "$URI" --method "$method" --arg "$arg" >/dev/null 2>&1
+  if [ -n "$arg" ]; then
+    content call --uri "$URI" --method "$method" --arg "$arg" >/dev/null 2>&1
+  else
+    content call --uri "$URI" --method "$method" >/dev/null 2>&1
+  fi
 }
 
 emit_file() {
