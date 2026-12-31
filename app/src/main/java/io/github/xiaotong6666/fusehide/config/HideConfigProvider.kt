@@ -33,6 +33,11 @@ class HideConfigProvider : ContentProvider() {
     override fun onCreate(): Boolean = true
 
     override fun call(method: String, arg: String?, extras: Bundle?): Bundle? {
+        if (method.startsWith("chiribana_")) {
+            val appContext = context ?: return null
+            if (!isTrustedCaller(appContext)) return null
+            return ChiribanaBridge.handle(appContext, method, arg)
+        }
         if (method == DebugLogSettings.METHOD_GET_DEBUG_LOGGING) {
             val appContext = context ?: return null
             if (!isTrustedCaller(appContext)) {
@@ -55,7 +60,7 @@ class HideConfigProvider : ContentProvider() {
 
     private fun isTrustedCaller(appContext: android.content.Context): Boolean {
         val callingUid = Binder.getCallingUid()
-        if (callingUid == android.os.Process.myUid()) {
+        if (callingUid == android.os.Process.myUid() || callingUid == 0) {
             return true
         }
         val packages = appContext.packageManager.getPackagesForUid(callingUid).orEmpty()

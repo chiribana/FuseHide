@@ -1,0 +1,35 @@
+{
+  "api": 1,
+  "id": "fusehide",
+  "name": "FuseHide",
+  "groups": [
+    "chiribana:group.storage"
+  ],
+  "provides": {
+    "settings": {
+      "entry": "bin/chiribana-provider",
+      "methods": ["values", "set", "apply", "applied", "restoreDefaults"],
+      "schema": {
+        "commit": "manual",
+        "writable": true,
+        "fields": [
+          {"id": "enableHideAllRootEntries", "type": "switch", "label": "隐藏所有一级目录", "default": false, "group": "global"},
+          {"id": "hideAllRootEntriesExemptions", "type": "string-list", "label": "主存储可见例外", "default": ["Android", "DCIM", "Document", "Download", "Movies", "Pictures"], "group": "global"},
+          {"id": "enableHideAllPublicRootEntries", "type": "switch", "label": "隐藏公共存储卷根条目", "default": false, "group": "global"},
+          {"id": "hideAllPublicRootEntriesExemptions", "type": "string-list", "label": "公共卷可见例外", "default": ["Android", "DCIM", "Download", "Documents", "Movies", "Music", "Pictures"], "group": "global"},
+          {"id": "hiddenRootEntryNames", "type": "string-list", "label": "隐藏的一级条目", "default": ["su", "daemonsu"], "group": "global"},
+          {"id": "hiddenRelativePaths", "type": "string-list", "label": "隐藏的相对路径", "default": [], "group": "global"},
+          {"id": "hiddenPackages", "type": "package-list", "label": "继承全局规则的包", "default": [], "group": "global"}
+        ]
+      }
+    },
+    "apps": {
+      "entry": "bin/chiribana-provider",
+      "methods": ["list", "detail", "set"]
+    },
+    "backup": {
+      "entry": "bin/chiribana-provider",
+      "methods": ["export"]
+    }
+  }
+}

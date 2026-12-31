@@ -1,0 +1,154 @@
+package io.github.xiaotong6666.fusehide.config
+
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Bundle
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.File
+import java.util.UUID
+
+/**
+ * Root-facing file bridge used by the Chiribana provider.
+ * It deliberately reuses FuseHide's existing draft/applied/reload implementations.
+ */
+object ChiribanaBridge {
+    private fun file(context: Context, name: String): File = File(context.filesDir, name)
+
+    private fun write(context: Context, name: String, value: JSONObject) {
+        file(context, name).writeText(value.toString())
+    }
+
+    private fun listJson(values: List<String>): JSONArray = JSONArray(values)
+
+    private fun configJson(config: HideConfig): JSONObject = JSONObject().apply {
+        put("enableHideAllRootEntries", config.enableHideAllRootEntries)
+        put("enableHideAllPublicRootEntries", config.enableHideAllPublicRootEntries)
+        put("hideAllRootEntriesExemptions", listJson(config.hideAllRootEntriesExemptions))
+        put("hideAllPublicRootEntriesExemptions", listJson(config.hideAllPublicRootEntriesExemptions))
+        put("hiddenRootEntryNames", listJson(config.hiddenRootEntryNames))
+        put("hiddenRelativePaths", listJson(config.hiddenRelativePaths))
+        put("hiddenPackages", listJson(config.hiddenPackages))
+        put("packageRules", JSONArray(config.packageRules.map {
+            JSONObject().apply {
+                put("packageName", it.packageName)
+                put("hiddenRootEntryNames", listJson(it.hiddenRootEntryNames))
+                put("hiddenRelativePaths", listJson(it.hiddenRelativePaths))
+            }
+        }))
+    }
+
+    private fun saved(context: Context): HideConfig =
+        HideConfigStore.loadSavedConfigOrNull(context) ?: HideConfigDefaults.value
+
+    private fun applied(context: Context): HideConfig? =
+        HideConfigStore.fromBundle(HideConfigStore.loadInjectedProcessSnapshotBundle(context))
+
+    private fun writeState(context: Context) {
+        val savedConfig = HideConfigStore.loadSavedConfigOrNull(context)
+        val appliedConfig = applied(context)
+        write(context, "chiribana-saved.json", savedConfig?.let { configJson(it) } ?: JSONObject())
+        write(context, "chiribana-applied.json", appliedConfig?.let { configJson(it) } ?: JSONObject())
+    }
+
+    private fun writeApps(context: Context) {
+        val current = saved(context)
+        val hidden = current.hiddenPackages.toSet()
+        val rules = current.packageRules.associateBy { it.packageName }
+        val packages = context.packageManager.getInstalledPackages(0)
+            .map { it.packageName }
+            .distinct()
+            .sorted()
+        val states = JSONObject()
+        packages.forEach { pkg ->
+            if (hidden.contains(pkg) || rules.containsKey(pkg)) {
+                states.put(pkg, JSONObject().put("enabled", true))
+            }
+        }
+        write(context, "chiribana-apps.json", JSONObject().apply {
+            put("value", JSONArray(packages))
+            put("states", states)
+        })
+    }
+
+    private fun applySetting(context: Context, key: String, value: Any): Boolean {
+        val current = saved(context)
+        val updated = when (key) {
+            "enableHideAllRootEntries" -> current.copy(enableHideAllRootEntries = value as Boolean)
+            "enableHideAllPublicRootEntries" -> current.copy(enableHideAllPublicRootEntries = value as Boolean)
+            "hideAllRootEntriesExemptions" -> current.copy(hideAllRootEntriesExemptions = value as List<String>)
+            "hideAllPublicRootEntriesExemptions" -> current.copy(hideAllPublicRootEntriesExemptions = value as List<String>)
+            "hiddenRootEntryNames" -> current.copy(hiddenRootEntryNames = value as List<String>)
+            "hiddenRelativePaths" -> current.copy(hiddenRelativePaths = value as List<String>)
+            "hiddenPackages" -> current.copy(hiddenPackages = value as List<String>)
+            else -> return false
+        }
+        HideConfigStore.save(context, updated, null)
+        return true
+    }
+
+    private fun applyApp(context: Context, arg: String): Boolean {
+        val obj = JSONObject(arg)
+        val pkg = obj.getString("package")
+        val enabled = obj.getBoolean("enabled")
+        val current = saved(context)
+        val hidden = current.hiddenPackages.toMutableList()
+        val rules = current.packageRules.toMutableList()
+        if (enabled) {
+            if (!hidden.contains(pkg) && rules.none { it.packageName == pkg }) hidden.add(pkg)
+        } else {
+            hidden.removeAll { it == pkg }
+            rules.removeAll { it.packageName == pkg }
+        }
+        HideConfigStore.save(context, current.copy(hiddenPackages = hidden, packageRules = rules), null)
+        return true
+    }
+
+    fun handle(context: Context, method: String, arg: String?): Bundle? {
+        when (method) {
+            "chiribana_export" -> writeState(context)
+            "chiribana_set" -> {
+                val obj = JSONObject(arg ?: return Bundle.EMPTY)
+                val key = obj.getString("key")
+                val value = obj.get("value")
+                val converted: Any = when (value) {
+                    is JSONArray -> (0 until value.length()).map { value.getString(it) }
+                    else -> value
+                }
+                if (!applySetting(context, key, converted)) return Bundle.EMPTY
+                writeState(context)
+            }
+            "chiribana_apply" -> {
+                val config = HideConfigStore.loadSavedConfigOrNull(context) ?: return Bundle.EMPTY
+                val token = UUID.randomUUID().toString()
+                HideConfigStore.save(context, config, token)
+                HideConfigStore.sendReloadBroadcast(context, token)
+                write(context, "chiribana-apply.json", JSONObject().apply {
+                    put("applied", true)
+                    put("token", token)
+                })
+            }
+            "chiribana_restoreDefaults" -> {
+                HideConfigStore.save(context, HideConfigDefaults.value, null)
+                writeState(context)
+            }
+            "chiribana_apps_export" -> writeApps(context)
+            "chiribana_app_set" -> {
+                if (applyApp(context, arg ?: return Bundle.EMPTY)) writeApps(context)
+            }
+            "chiribana_app_detail" -> {
+                if (arg.isNullOrBlank()) return Bundle.EMPTY
+                val current = saved(context)
+                val rule = current.packageRules.firstOrNull { it.packageName == arg }
+                val enabled = current.hiddenPackages.contains(arg) || rule != null
+                write(context, "chiribana-app-detail.json", JSONObject().apply {
+                    put("package", arg)
+                    put("enabled", enabled)
+                    put("hiddenRootEntryNames", listJson(rule?.hiddenRootEntryNames ?: emptyList()))
+                    put("hiddenRelativePaths", listJson(rule?.hiddenRelativePaths ?: emptyList()))
+                })
+            }
+        }
+        return Bundle.EMPTY
+    }
+}

@@ -34,6 +34,9 @@ extract "$ZIPFILE" 'action.sh' "$MODPATH"
 extract "$ZIPFILE" 'hotinstall.sh' "$MODPATH"
 extract "$ZIPFILE" 'uninstall.sh' "$MODPATH"
 extract "$ZIPFILE" 'sepolicy.rule' "$MODPATH"
+extract "$ZIPFILE" 'chiribana.json' "$MODPATH"
+mkdir -p "$MODPATH/bin"
+extract "$ZIPFILE" 'bin/chiribana-provider' "$MODPATH"
 
 ui_print "- Extracting FuseHide native libraries for $APK_ABI"
 extract "$ZIPFILE" "lib/$APK_ABI/libfusehide.so" "$MODPATH"
@@ -75,6 +78,7 @@ set_perm "$MODPATH/service.sh" 0 0 0755
 set_perm "$MODPATH/action.sh" 0 0 0755
 set_perm "$MODPATH/hotinstall.sh" 0 0 0755
 set_perm "$MODPATH/uninstall.sh" 0 0 0755
+set_perm "$MODPATH/bin/chiribana-provider" 0 0 0755
 
 ui_print "FuseHide zygisk module installed"
 

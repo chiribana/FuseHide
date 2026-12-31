@@ -1,0 +1,71 @@
+#!/system/bin/sh
+API_VERSION=1
+APP_PACKAGE=io.github.xiaotong6666.fusehide
+APP_FILES=/data/user/0/$APP_PACKAGE/files
+URI=content://$APP_PACKAGE.hideconfig
+
+emit_error() {
+  printf '{"apiVersion":%s,"ok":false,"error":{"code":"%s","message":"%s"}}\n' "$API_VERSION" "$1" "$2"
+}
+
+call_bridge() {
+  method=$1
+  arg=${2:-}
+  content call --uri "$URI" --method "$method" --arg "$arg" >/dev/null 2>&1
+}
+
+emit_file() {
+  file=$1
+  if [ -s "$file" ]; then
+    printf '%s\n' '{"apiVersion":'"$API_VERSION"',"ok":true,"data":'"$(cat "$file")"'}'
+  else
+    emit_error "bridge_failed" "FuseHide bridge did not produce state"
+    return 1
+  fi
+}
+
+case "$1:$2" in
+  settings:values)
+    call_bridge chiribana_export
+    emit_file "$APP_FILES/chiribana-saved.json"
+    ;;
+  settings:applied)
+    call_bridge chiribana_export
+    emit_file "$APP_FILES/chiribana-applied.json"
+    ;;
+  settings:set)
+    call_bridge chiribana_set "{\"key\":\"$3\",\"value\":$4}"
+    call_bridge chiribana_export
+    emit_file "$APP_FILES/chiribana-saved.json"
+    ;;
+  settings:apply)
+    call_bridge chiribana_apply
+    emit_file "$APP_FILES/chiribana-apply.json"
+    ;;
+  settings:restoreDefaults)
+    call_bridge chiribana_restoreDefaults
+    call_bridge chiribana_export
+    emit_file "$APP_FILES/chiribana-saved.json"
+    ;;
+  apps:list)
+    call_bridge chiribana_apps_export
+    emit_file "$APP_FILES/chiribana-apps.json"
+    ;;
+  apps:detail)
+    call_bridge chiribana_app_detail "$3"
+    emit_file "$APP_FILES/chiribana-app-detail.json"
+    ;;
+  apps:set)
+    call_bridge chiribana_app_set "{\"package\":\"$3\",\"enabled\":$4}"
+    call_bridge chiribana_apps_export
+    emit_file "$APP_FILES/chiribana-apps.json"
+    ;;
+  backup:export)
+    call_bridge chiribana_export
+    emit_file "$APP_FILES/chiribana-saved.json"
+    ;;
+  *)
+    emit_error "not_supported" "FuseHide provider method is not supported"
+    exit 1
+    ;;
+esac
