@@ -108,6 +108,32 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Checkout Chiribana API SDK
+        uses: actions/checkout@main
+        with:
+          repository: chiribana/Chiribana-API
+          ref: main
+          path: Chiribana-API-release
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android
+
+      - name: Build FuseHide native provider
+        run: |
+          set -euo pipefail
+          NDK_ROOT="${ANDROID_NDK_HOME:-${ANDROID_NDK_LATEST_HOME:-}}"
+          if [[ -z "$NDK_ROOT" ]]; then
+            NDK_ROOT="$(find "$ANDROID_SDK_ROOT/ndk" -maxdepth 1 -mindepth 1 -type d 2>/dev/null | sort -V | tail -n1)"
+          fi
+          [[ -n "$NDK_ROOT" ]] || { echo "Android NDK not found" >&2; exit 1; }
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$NDK_ROOT/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android30-clang"
+          cargo build --locked --release --manifest-path provider/Cargo.toml --target aarch64-linux-android
+          mkdir -p template/module/bin
+          cp provider/target/aarch64-linux-android/release/fusehide-provider template/module/bin/chiribana-provider
+          chmod 755 template/module/bin/chiribana-provider
+
       - name: Build APKs
         id: build
         run: |

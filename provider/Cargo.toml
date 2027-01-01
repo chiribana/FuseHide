@@ -1,0 +1,10 @@
+[package]
+name = "fusehide-provider"
+version = "1.0.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[dependencies]
+serde_json = "1"
+chiribana-native = { version = "1.0.0", path = "../Chiribana-API-release/crates/native-sdk" }
