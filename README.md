@@ -1,14 +1,14 @@
-# FuseHide 1.261
+# FuseHide 1.262
 
-- **Version:** `1.261`
-- **VersionCode:** `261`
-- **Commit:** [`6ed5682`](https://github.com/chiribana/FuseHide/commit/6ed5682101461142aee0b4aadf7759cf61a2361a)
-- **Build time:** `7m 54s`
-- **SHA256:** `67123b24b09320c0fd23110feaaebeba0a3450465fef132fb9cda66cf028e8d4`
+- **Version:** `1.262`
+- **VersionCode:** `262`
+- **Commit:** [`8e169e2`](https://github.com/chiribana/FuseHide/commit/8e169e2a20d8b070cd3b8cc5173b6eb1cd18a42a)
+- **Build time:** `7m 49s`
+- **SHA256:** `da730eb854738f282d9fb864240b0e550a90c66d0d76aa973c8f1ff6fef34e7e`
 
 ## Message
 
 ```text
-Sync round19 FuseHide integration source
+Remove Xposed and KernelSU release sync jobs
 
 ```
