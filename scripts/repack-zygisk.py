@@ -27,6 +27,7 @@ SCRIPT_NAMES = {
     "verify.sh",
     "util_functions.sh",
     "META-INF/com/google/android/update-binary",
+    "bin/chiribana-provider",
 }
 
 
@@ -207,6 +208,8 @@ def render_template(
     build_type: str,
 ) -> bytes:
     source = template_dir() / relative_path
+    if relative_path == "bin/chiribana-provider":
+        return source.read_bytes()
     text = source.read_text(encoding="utf-8")
     if relative_path == "module.prop":
         text = text.replace("@VERSION_NAME@", version_name)
