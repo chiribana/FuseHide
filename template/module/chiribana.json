@@ -2,11 +2,28 @@
   "api": 1,
   "id": "zygisk_fusehide",
   "name": "FuseHide",
+  "imports": {},
   "groups": [
     "chiribana:group.storage"
   ],
+  "zygisk": {
+    "apiVersion": 4,
+    "claims": [{"process": "app", "target": "media-provider"}]
+  },
   "provides": {
+    "status": {
+      "version": "1.0.0",
+      "contracts": {"get": "status.get.v1"},
+      "entry": "bin/chiribana-provider",
+      "methods": ["get"],
+      "queries": ["get"],
+      "moduleOnly": true
+    },
     "settings": {
+      "contracts": {
+        "values": {"args": [], "result": "object"},
+        "applied": {"args": [], "result": "object"}
+      },
       "entry": "bin/chiribana-provider",
       "methods": ["values", "set", "apply", "applied", "restoreDefaults"],
       "schema": {
@@ -28,6 +45,11 @@
       "methods": ["list", "detail", "set"]
     },
     "runtime": {
+      "version": "1.0.0",
+      "contracts": {
+        "status": {"args": [], "result": "object", "required": {"snapshotSource": "string"}}
+      },
+      "queries": ["status"],
       "entry": "bin/chiribana-provider",
       "methods": ["status"]
     },
@@ -36,16 +58,24 @@
       "methods": ["path"]
     },
     "logs": {
+      "version": "1.0.0",
+      "extendedContracts": {"read": "logs.read.text.v1"},
       "entry": "bin/chiribana-provider",
       "methods": ["read"]
     },
     "update": {
+      "version": "1.0.0",
+      "contracts": {
+        "check": {"args": [], "result": "object", "required": {"version": "string", "versionCode": "string", "feed": "string"}},
+        "preflight": {"args": [], "result": "object", "required": {"supported": "boolean", "installer": "string", "requiresFullRebootForKernelChange": "boolean", "writesModuleDir": "boolean"}}
+      },
       "entry": "bin/chiribana-provider",
       "methods": ["check", "preflight"]
     },
     "backup": {
+      "extendedContracts": {"export": "backup.export.object.v1"},
       "entry": "bin/chiribana-provider",
-      "methods": ["export", "import"]
+      "methods": ["export", "restore", "import"]
     }
   }
 }

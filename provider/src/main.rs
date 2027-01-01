@@ -3,7 +3,6 @@ use serde_json::{json, Value};
 use std::fs;
 use std::process::{Command, ExitCode};
 
-const APP_PACKAGE: &str = "io.github.xiaotong6666.fusehide";
 const APP_FILES: &str = "/data/user/0/io.github.xiaotong6666.fusehide/files";
 const URI: &str = "content://io.github.xiaotong6666.fusehide.hideconfig";
 
@@ -16,10 +15,10 @@ fn bridge(method: &str, arg: Option<&str>) -> Result<(), ProviderError> {
     let output = command
         .output()
         .map_err(|error| ProviderError::new("bridge_failed", error.to_string()))?;
-    if !output.status.success() {
+    if !output.status.success() || !String::from_utf8_lossy(&output.stdout).contains("Result: Bundle") {
         return Err(ProviderError::new(
             "bridge_failed",
-            String::from_utf8_lossy(&output.stderr).trim().to_string(),
+            format!("content call failed for {method}"),
         ));
     }
     Ok(())
@@ -33,35 +32,6 @@ fn read_json(name: &str) -> Result<Value, ProviderError> {
         .map_err(|error| ProviderError::new("bridge_failed", error.to_string()))
 }
 
-fn sync_applied_snapshot() -> Result<(), ProviderError> {
-    let src = "/data/user_de/0/com.android.providers.media.module/shared_prefs/hide_config_snapshot.xml";
-    let dst_dir = format!("/data/user_de/0/{APP_PACKAGE}/shared_prefs");
-    let dst = format!("{dst_dir}/hide_config_snapshot.xml");
-    if !std::path::Path::new(src).is_file() {
-        return Ok(());
-    }
-    fs::create_dir_all(&dst_dir)
-        .map_err(|error| ProviderError::new("bridge_failed", error.to_string()))?;
-    fs::copy(src, &dst)
-        .map_err(|error| ProviderError::new("bridge_failed", error.to_string()))?;
-    let uid = stat_field(&format!("/data/user/0/{APP_PACKAGE}"), "%u");
-    let gid = stat_field(&format!("/data/user/0/{APP_PACKAGE}"), "%g");
-    if let (Some(uid), Some(gid)) = (uid, gid) {
-        let _ = Command::new("chown").arg(format!("{uid}:{gid}")).arg(&dst).status();
-    }
-    let _ = Command::new("chmod").arg("600").arg(&dst).status();
-    let _ = Command::new("am").arg("force-stop").arg(APP_PACKAGE).status();
-    Ok(())
-}
-
-fn stat_field(path: &str, format: &str) -> Option<String> {
-    let output = Command::new("stat").arg("-c").arg(format).arg(path).output().ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    Some(String::from_utf8_lossy(&output.stdout).trim().to_string())
-}
-
 fn call_file(method: &str, arg: Option<&str>, file: &str) -> Result<Value, ProviderError> {
     bridge(method, arg)?;
     read_json(file)
@@ -72,7 +42,6 @@ fn settings_values() -> Result<Value, ProviderError> {
 }
 
 fn settings_applied() -> Result<Value, ProviderError> {
-    sync_applied_snapshot()?;
     call_file("chiribana_export", None, "chiribana-applied.json")
 }
 
@@ -123,8 +92,10 @@ fn apps_set(args: &[String]) -> Result<Value, ProviderError> {
 }
 
 fn runtime_status() -> Result<Value, ProviderError> {
-    sync_applied_snapshot()?;
-    call_file("chiribana_runtime", None, "chiribana-runtime.json")
+    let mut snapshot = call_file("chiribana_runtime", None, "chiribana-runtime.json")?;
+    let fields = snapshot.as_object_mut().ok_or_else(||ProviderError::new("bridge_failed","expected runtime object"))?;
+    fields.insert("snapshotSource".into(), json!("app_cache"));
+    Ok(snapshot)
 }
 
 fn probe_path(args: &[String]) -> Result<Value, ProviderError> {
@@ -154,7 +125,7 @@ fn logs_read() -> Result<Value, ProviderError> {
         .filter(|line| line.to_ascii_lowercase().contains("fusehide"))
         .collect();
     let value = lines.iter().rev().take(80).rev().cloned().collect::<Vec<_>>().join("\n");
-    Ok(json!({"value": value}))
+    Ok(chiribana_native::text_log(&value))
 }
 
 fn update_check() -> Result<Value, ProviderError> {
@@ -185,10 +156,10 @@ fn dispatch(capability: &str, method: &str, args: &[String]) -> Result<ProviderR
         ("apps", "list") => apps_list()?,
         ("apps", "detail") => apps_detail(args)?,
         ("apps", "set") => apps_set(args)?,
-        ("runtime", "status") => runtime_status()?,
+        ("status", "get") | ("runtime", "status") => runtime_status()?,
         ("probe", "path") => probe_path(args)?,
         ("backup", "export") => backup_export()?,
-        ("backup", "import") => backup_import(args)?,
+        ("backup", "restore" | "import") => backup_import(args)?,
         ("logs", "read") => logs_read()?,
         ("update", "check") => update_check()?,
         ("update", "preflight") => json!({
